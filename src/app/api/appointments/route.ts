@@ -6,12 +6,23 @@ import { appointmentSchema } from '@/lib/schemas';
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
 
 function getRateLimitKey(request: NextRequest): string {
-  // Use IP + User-Agent for basic fingerprinting
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown';
+  // Get IP from headers (Vercel sets x-vercel-forwarded-for at edge)
+  // Note: These headers CAN be spoofed by clients, so rate limiting is
+  // a best-effort defense. Primary bot protection is the honeypot field.
+  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const vercelForwarded = request.headers.get('x-vercel-forwarded-for');
+  const realIp = request.headers.get('x-real-ip');
+
+  // Prefer Vercel's edge-set header, then standard forwarded, then real-ip
+  const rawIp = vercelForwarded || forwardedFor || realIp || 'unknown';
+
+  // Validate IP format to prevent header injection in rate limit key
+  const ipValid = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$|^(?:[a-fA-F0-9]{1,4}:){7}[a-fA-F0-9]{1,4}$/.test(rawIp);
+  const safeIp = ipValid ? rawIp : 'unknown';
+
+  // User-Agent adds entropy but is NOT trusted (easily spoofed)
   const ua = request.headers.get('user-agent') || 'unknown';
-  return `${ip}:${ua.slice(0, 50)}`;
+  return `${safeIp}:${ua.slice(0, 50)}`;
 }
 
 function checkRateLimit(key: string): { allowed: boolean; remaining: number; resetTime: number } {
