@@ -117,6 +117,10 @@ CREATE POLICY "Allow authenticated read appointments" ON appointments
 CREATE POLICY "Allow authenticated update appointments" ON appointments
   FOR UPDATE USING (auth.role() = 'authenticated');
 
+-- Permitir delete apenas para usuários autenticados (admin)
+CREATE POLICY "Allow authenticated delete appointments" ON appointments
+  FOR DELETE USING (auth.role() = 'authenticated');
+
 -- Políticas para properties
 -- Leitura pública para imóveis disponíveis
 CREATE POLICY "Allow public read available properties" ON properties
@@ -206,7 +210,7 @@ INSERT INTO properties (title, neighborhood, city, price, bedrooms, bathrooms, a
 );
 
 -- --------------------------------------------
--- FUNÇÕES AUXILIARES
+-- FUNÇÕES AUXILIARES (SECURITY INVOKER - usa RLS do usuário)
 -- --------------------------------------------
 
 -- Função para buscar imóveis em destaque
@@ -225,7 +229,7 @@ RETURNS TABLE (
   image_url TEXT,
   featured BOOLEAN,
   description TEXT
-) LANGUAGE sql SECURITY DEFINER AS $$
+) LANGUAGE sql SECURITY INVOKER AS $$
   SELECT id, title, neighborhood, city, price, bedrooms, bathrooms, area, parking, type, image_url, featured, description
   FROM properties
   WHERE featured = true AND status = 'available'
@@ -248,7 +252,7 @@ RETURNS TABLE (
   image_url TEXT,
   featured BOOLEAN,
   description TEXT
-) LANGUAGE sql SECURITY DEFINER AS $$
+) LANGUAGE sql SECURITY INVOKER AS $$
   SELECT id, title, neighborhood, city, price, bedrooms, bathrooms, area, parking, type, image_url, featured, description
   FROM properties
   WHERE status = 'available'
