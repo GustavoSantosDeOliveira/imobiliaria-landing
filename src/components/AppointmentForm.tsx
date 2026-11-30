@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { appointmentSchema, AppointmentFormData } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
+import { createAppointment } from '@/lib/supabase';
 
 const TIME_SLOTS = [
   '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
@@ -84,16 +85,23 @@ export function AppointmentForm({
   const handleSubmitForm = async (data: AppointmentFormData) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // In production, replace with actual API call:
-      // await fetch('/api/appointments', { method: 'POST', body: JSON.stringify(data) });
+      // Call Supabase to create appointment
+      await createAppointment({
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        preferred_date: data.preferredDate,
+        preferred_time: data.preferredTime,
+        property_interest: data.propertyInterest || null,
+        message: data.message || null,
+        lgpd_consent: data.lgpd,
+      });
 
       setNotification({ type: 'success', message: 'Agendamento confirmado! Entraremos em contato via WhatsApp em minutos.' });
       reset();
       onSuccess?.();
-    } catch {
+    } catch (error) {
+      console.error('Erro ao agendar:', error);
       setNotification({ type: 'error', message: 'Erro ao agendar. Tente novamente ou chame no WhatsApp.' });
     } finally {
       setIsSubmitting(false);

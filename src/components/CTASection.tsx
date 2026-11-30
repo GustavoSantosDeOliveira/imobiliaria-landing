@@ -1,17 +1,30 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Calendar, Shield, CheckCircle } from 'lucide-react';
+import { ArrowRight, Calendar, Shield, CheckCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { AppointmentForm } from '@/components/AppointmentForm';
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from '@/components/ui/dialog';
+
+const benefits = [
+  'Agendamento em 30 segundos',
+  'Sem compromisso de compra',
+  'Corretor especialista do bairro',
+  'Simulação de financiamento na hora',
+];
 
 export function CTASection() {
-  const benefits = [
-    'Agendamento em 30 segundos',
-    'Sem compromisso de compra',
-    'Corretor especialista do bairro',
-    'Simulação de financiamento na hora',
-  ];
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   return (
     <section
@@ -47,13 +60,29 @@ export function CTASection() {
               ))}
             </div>
 
-            <Link
-              href="#agendar-form"
-              className="inline-flex items-center justify-center gap-3 w-full sm:w-auto rounded-lg bg-white px-8 py-4 text-lg font-medium text-blue-700 hover:bg-blue-50 shadow-lg transition-colors"
-            >
-              Quero agendar minha visita
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </Link>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger>
+                <Link
+                  href="#agendar-form"
+                  className="inline-flex items-center justify-center gap-3 w-full sm:w-auto rounded-lg bg-white px-8 py-4 text-lg font-medium text-blue-700 hover:bg-blue-50 shadow-lg transition-colors"
+                >
+                  Quero agendar minha visita
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                </Link>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                <DialogHeader className="pb-4">
+                  <DialogTitle className="text-xl">Agendar visita</DialogTitle>
+                  <DialogDescription className="text-blue-100">
+                    Preencha os dados e confirmamos via WhatsApp em minutos
+                  </DialogDescription>
+                </DialogHeader>
+                <AppointmentForm
+                  inline
+                  onSuccess={() => setIsDialogOpen(false)}
+                />
+              </DialogContent>
+            </Dialog>
           </div>
 
           {/* Right: Visual / Form Preview */}
