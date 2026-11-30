@@ -13,7 +13,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { appointmentSchema, AppointmentFormData } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
-import { createAppointment } from '@/lib/supabase';
 
 const TIME_SLOTS = [
   '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
@@ -85,23 +84,38 @@ export function AppointmentForm({
   const handleSubmitForm = async (data: AppointmentFormData) => {
     setIsSubmitting(true);
     try {
-      // Call Supabase to create appointment
-      await createAppointment({
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        preferred_date: data.preferredDate,
-        preferred_time: data.preferredTime,
-        property_interest: data.propertyInterest || null,
-        message: data.message || null,
-        lgpd_consent: data.lgpd,
+      // Call server-side API route (not direct Supabase)
+      const response = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
       });
 
-      setNotification({ type: 'success', message: 'Agendamento confirmado! Entraremos em contato via WhatsApp em minutos.' });
+      const result = await response.json();
+
+      if (!response.ok) {
+        // Handle validation errors from server
+        if (response.status === 400 && result.details) {
+          // Set field errors from server validation
+          Object.entries(result.details).forEach(([field, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((msg: string) => {
+                // Note: react-hook-form setError would need the field name
+                // For now, show generic error
+              });
+            }
+          });
+        }
+        throw new Error(result.error || 'Erro ao agendar');
+      }
+
+      setNotification({ type: 'success', message: result.message || 'Agendamento confirmado! Entraremos em contato via WhatsApp em minutos.' });
       reset();
       onSuccess?.();
     } catch (error) {
-      console.error('Erro ao agendar:', error);
+      // Safe error logging
+      const errorMsg = error instanceof Error ? error.message : 'Erro desconhecido';
+      console.error('Erro ao agendar:', errorMsg);
       setNotification({ type: 'error', message: 'Erro ao agendar. Tente novamente ou chame no WhatsApp.' });
     } finally {
       setIsSubmitting(false);

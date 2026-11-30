@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === 'development';
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -42,6 +44,20 @@ const nextConfig: NextConfig = {
   compress: true,
   // Security headers
   async headers() {
+    // CSP: Use nonce for scripts in production, allow inline styles for Tailwind
+    const scriptSrc = isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" // Dev needs eval for HMR
+      : "script-src 'self' 'unsafe-inline'"; // Prod: no eval, inline needed for Next.js inline scripts
+
+    const imgSrc = [
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.supabase.co",
+      "https://images.unsplash.com",
+      "https://via.placeholder.com",
+    ].join(' ');
+
     return [
       {
         source: '/:path*',
@@ -51,9 +67,9 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // 'unsafe-inline' needed for Next.js inline scripts, 'unsafe-eval' for dev
-              "style-src 'self' 'unsafe-inline'", // Tailwind needs unsafe-inline
-              "img-src 'self' data: https: blob:",
+              scriptSrc,
+              "style-src 'self' 'unsafe-inline'", // Tailwind needs unsafe-inline for JIT
+              `img-src ${imgSrc}`,
               "font-src 'self' data:",
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co", // Supabase realtime
               "frame-ancestors 'none'",

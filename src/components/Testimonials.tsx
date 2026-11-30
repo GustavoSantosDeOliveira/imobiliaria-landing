@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
 export function Testimonials() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
-  const itemsPerView = typeof window !== 'undefined' && window.innerWidth >= 1024 ? 3 : 1;
-  const maxIndex = Math.max(0, testimonials.length - itemsPerView);
+  const [itemsPerView, setItemsPerView] = useState(1); // Default for SSR
+  const [maxIndex, setMaxIndex] = useState(testimonials.length - 1);
 
   const next = useCallback(() => {
     setCurrentIndex((prev) => Math.min(prev + 1, maxIndex));
@@ -40,15 +40,19 @@ export function Testimonials() {
     setTouchStart(null);
   };
 
-  // Update itemsPerView on resize
+  // Initialize itemsPerView on mount and update on resize
   useEffect(() => {
-    const handleResize = () => {
+    const updateLayout = () => {
       const newItemsPerView = window.innerWidth >= 1024 ? 3 : 1;
       const newMaxIndex = Math.max(0, testimonials.length - newItemsPerView);
+      setItemsPerView(newItemsPerView);
+      setMaxIndex(newMaxIndex);
       setCurrentIndex((prev) => Math.min(prev, newMaxIndex));
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+
+    updateLayout();
+    window.addEventListener('resize', updateLayout);
+    return () => window.removeEventListener('resize', updateLayout);
   }, []);
 
   const visibleTestimonials = testimonials.slice(currentIndex, currentIndex + itemsPerView);
