@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { appointmentSchema } from '@/lib/schemas';
+import { isIP } from 'net';
 
 // Rate limiting store (in production, use Redis/Upstash)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
@@ -16,9 +17,13 @@ function getRateLimitKey(request: NextRequest): string {
   // Prefer Vercel's edge-set header, then standard forwarded, then real-ip
   const rawIp = vercelForwarded || forwardedFor || realIp || 'unknown';
 
-  // Validate IP format to prevent header injection in rate limit key
-  const ipValid = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$|^(?:[a-fA-F0-9]{1,4}:){7}[a-fA-F0-9]{1,4}$/.test(rawIp);
-  const safeIp = ipValid ? rawIp : 'unknown';
+  // Validate IP using Node.js built-in (handles IPv4, IPv6, IPv6-mapped, etc.)
+  // Returns 4 for IPv4, 6 for IPv6, 0 for invalid
+  const ipValid = isIP(rawIp) !== 0;
+
+  // For invalid/unknown IPs: use per-request random suffix to prevent
+  // shared bucket collision (DoS vector where all bad IPs hit same bucket)
+  const safeIp = ipValid ? rawIp : `unknown-${crypto.randomUUID().slice(0, 8)}`;
 
   // User-Agent adds entropy but is NOT trusted (easily spoofed)
   const ua = request.headers.get('user-agent') || 'unknown';
