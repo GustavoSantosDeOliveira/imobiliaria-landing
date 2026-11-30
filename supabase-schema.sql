@@ -126,9 +126,14 @@ CREATE POLICY "Allow authenticated delete appointments" ON appointments
 CREATE POLICY "Allow public read available properties" ON properties
   FOR SELECT USING (status = 'available');
 
--- Admin pode gerenciar todos os imóveis
-CREATE POLICY "Allow authenticated manage properties" ON properties
-  FOR ALL USING (auth.role() = 'authenticated');
+-- Leitura pública para imóveis disponíveis (já definida acima)
+-- Admin pode gerenciar todos os imóveis (requer role 'admin' no JWT)
+CREATE POLICY "Allow admin manage properties" ON properties
+  FOR ALL USING (auth.jwt() ->> 'role' = 'admin');
+
+-- Usuários autenticados podem ver todos os imóveis (incluindo não disponíveis)
+CREATE POLICY "Allow authenticated read all properties" ON properties
+  FOR SELECT USING (auth.role() = 'authenticated');
 
 -- --------------------------------------------
 -- DADOS INICIAIS (SEED)
